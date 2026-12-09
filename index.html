@@ -30,7 +30,7 @@
   .clock{font-family:var(--mono);font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums}
 
   .hero{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;margin-top:22px}
-  @media (max-width:760px){.hero{grid-template-columns:1fr}.card{padding:15px 14px 14px}.num{font-size:40px}.card.alt .num{font-size:32px}.meta{grid-template-columns:1fr;gap:3px}.big{flex-wrap:wrap}}
+  @media (max-width:760px){.hero{grid-template-columns:1fr}.card{padding:15px 14px 14px}.num{font-size:40px}.card.alt .num{font-size:32px}.big{flex-wrap:wrap}.say{font-size:12.5px}}
   .card{background:linear-gradient(180deg,var(--panel-2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px}
   .card.main{border-color:rgba(240,192,90,.18);background:linear-gradient(180deg,rgba(240,192,90,.06),var(--panel) 55%)}
   .label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-2);letter-spacing:.02em}
@@ -41,11 +41,15 @@
   .num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:46px;line-height:1;letter-spacing:-.02em;color:var(--gold)}
   .card.alt .num{color:var(--cyan);font-size:34px}
   .unit{font-size:13px;color:var(--ink-3)}
-  .chip{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:12px;padding:3px 8px;white-space:nowrap;border-radius:999px;background:rgba(255,255,255,.05);color:var(--ink-2)}
+  .chip{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:12.5px;padding:4px 11px;white-space:nowrap;border-radius:999px;background:rgba(255,255,255,.05);color:var(--ink-2)}
   .chip.up{color:var(--up);background:rgba(61,220,151,.1)}
   .chip.down{color:var(--down);background:rgba(255,95,122,.1)}
-  .meta{margin-top:14px;padding-top:11px;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);gap:5px 10px;font-size:11.5px;color:var(--ink-3);line-height:1.55}
-  .meta b{color:var(--ink-2);font-weight:500}
+  .chip.amber{color:var(--gold);background:rgba(240,192,90,.11)}
+  .stat{margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .say{margin:9px 0 0;font-size:13px;color:var(--ink-2);line-height:1.7}
+  .say b{color:var(--ink);font-weight:600;font-family:var(--mono);font-size:12.5px}
+  .sub{margin:4px 0 0;font-size:11.5px;color:var(--ink-3);line-height:1.6}
+  .sub b{color:var(--ink-2);font-weight:500;font-family:var(--mono)}
   .flash{animation:flash .5s ease-out}
   @keyframes flash{0%{filter:brightness(1.9)}100%{filter:none}}
 
@@ -99,31 +103,22 @@
 
   <section class="hero">
     <div class="card main">
-      <div class="label"><i class="swatch"></i> المحلي · آي صاجة · سعر البيع</div>
-      <div class="big"><div class="nrow"><span class="num" id="localNum">—</span><span class="unit">جنيه / جرام</span></div><span class="chip" id="localChip">—</span></div>
-      <div class="meta">
-        <div>آخر قراءة من المصدر: <b id="localAt">—</b></div>
-        <div>الرقم ثابت من: <b id="localStill">—</b></div>
-        <div>الشراء منك: <b id="localBuy">—</b> جنيه</div>
-      </div>
+      <div class="label"><i class="swatch"></i> سعر الجرام في مصر · عيار ١٨</div>
+      <div class="big"><div class="nrow"><span class="num" id="localNum">—</span><span class="unit">جنيه / جرام</span></div></div>
+      <div class="stat"><span class="chip" id="localChip">—</span></div>
+      <p class="say" id="localSay">—</p>
+      <p class="sub">لو عايز تبيع الجرام: <b id="localBuy">—</b> جنيه</p>
     </div>
     <div class="card alt">
-      <div class="label"><i class="swatch cyan"></i> العالمي · سبوت محوّل للجنيه</div>
-      <div class="big"><div class="nrow"><span class="num" id="worldNum">—</span><span class="unit">جنيه / جرام</span></div><span class="chip" id="worldChip">—</span></div>
-      <div class="meta">
-        <div>سبوت: <b id="spotVal">—</b> دولار / أونصة</div>
-        <div>الدولار: <b id="fxVal">—</b></div>
-        <div>آخر تحديث: <b id="worldAt">—</b></div>
-      </div>
+      <div class="label"><i class="swatch cyan"></i> نفس الجرام بس بسعر العالم</div>
+      <div class="big"><div class="nrow"><span class="num" id="worldNum">—</span><span class="unit">جنيه / جرام</span></div></div>
+      <div class="stat"><span class="chip" id="worldChip">—</span></div>
+      <p class="say" id="worldSay">—</p>
+      <p class="sub">الأونصة <b id="spotVal">—</b> دولار · الدولار <b id="fxVal">—</b> جنيه</p>
     </div>
   </section>
 
-  <div class="gaprow">
-    <span>الفجوة بين المحلي والعالمي</span>
-    <b id="gapEgp">—</b>
-    <span class="pct" id="gapPct">—</span>
-    <span id="gapWord">—</span>
-  </div>
+  <div class="gaprow" id="gapSay">—</div>
 
   <section class="panel">
     <div class="panel-head">
@@ -303,6 +298,46 @@ function seriesFor(range) {
 let current = null;
 let animRAF = 0;
 
+function mins(n) {
+  if (n < 1) return 'أقل من دقيقة';
+  if (n === 1) return 'دقيقة';
+  if (n === 2) return 'دقيقتين';
+  if (n <= 10) return n + ' دقايق';
+  if (n < 60) return n + ' دقيقة';
+  const h = Math.round(n / 60);
+  return h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : h + ' ساعة';
+}
+
+function stats() {
+  const w = worldNow();
+  document.getElementById('localBuy').textContent = money(S.buy);
+  document.getElementById('spotVal').textContent = two(S.spot);
+  document.getElementById('fxVal').textContent = two(S.fx);
+
+  const ageMin = Math.round((Date.now() - S.localStill) / 60000);
+  const dLocal = S.prevLocal === null ? 0 : S.local - S.prevLocal;
+  const fresh = ageMin < 2;
+  const chipL = document.getElementById('localChip');
+  chipL.className = 'chip ' + (fresh ? 'up' : 'amber');
+  chipL.textContent = fresh
+    ? (dLocal ? `اتغيّر دلوقتي · ${dLocal > 0 ? '+' : ''}${one(dLocal)} جنيه` : 'اتغيّر دلوقتي')
+    : `ثابت من ${mins(ageMin)}`;
+  document.getElementById('localSay').innerHTML =
+    `آخر قراءة من آي صاجة الساعة <b>${hmLabel(S.localAt)}</b>، والسعر زي ما هو من <b>${hmLabel(S.localStill)}</b>.`;
+
+  const dW = S.worldOpen == null ? 0 : w - S.worldOpen;
+  const chipW = document.getElementById('worldChip');
+  chipW.className = 'chip ' + (S.spotFails ? 'amber' : 'up');
+  chipW.textContent = S.spotFails ? 'الشبكة بتتصل تاني' : 'بيتحدث كل ٥ ثواني';
+  document.getElementById('worldSay').innerHTML =
+    `آخر تحديث <b>${tLabel(S.spotAt)}</b>` + (Math.abs(dW) >= 0.5 ? ` · ${dW > 0 ? '+' : ''}${two(dW)} جنيه من أول ما فتحت الصفحة` : '');
+
+  const gap = S.local - w;
+  const pct = (gap / w) * 100;
+  document.getElementById('gapSay').innerHTML = (gap >= 0 ? 'الجرام في مصر أغلى بـ ' : 'الجرام في مصر أرخص بـ ')
+    + `<b>${money(Math.abs(gap))} جنيه</b> عن سعره العالمي <span class="pct">(${one(Math.abs(pct))}%)</span>`;
+}
+
 function draw() {
   const range = S.range;
   const { local, world, ladders } = seriesFor(range);
@@ -385,27 +420,7 @@ function render() {
   const w = worldNow();
   document.getElementById('localNum').textContent = money(S.local);
   document.getElementById('worldNum').textContent = money(w);
-  document.getElementById('localBuy').textContent = money(S.buy);
-  document.getElementById('spotVal').textContent = two(S.spot);
-  document.getElementById('fxVal').textContent = two(S.fx);
-  document.getElementById('localAt').textContent = hmLabel(S.localAt);
-  document.getElementById('localStill').textContent = hmLabel(S.localStill);
-  document.getElementById('worldAt').textContent = tLabel(S.spotAt);
-
-  const dLocal = S.prevLocal === null ? null : S.local - S.prevLocal;
-  const chipL = document.getElementById('localChip');
-  chipL.className = 'chip' + (dLocal === null ? '' : dLocal > 0 ? ' up' : dLocal < 0 ? ' down' : '');
-  chipL.textContent = dLocal === null ? 'أول قراءة' : dLocal === 0 ? 'ثابت' : `${dLocal > 0 ? '+' : ''}${one(dLocal)} جنيه عن آخر قراءة`;
-  const dW = S.worldOpen == null ? 0 : w - S.worldOpen;
-  const chipW = document.getElementById('worldChip');
-  chipW.className = 'chip' + (dW > 0 ? ' up' : dW < 0 ? ' down' : '');
-  chipW.textContent = dW === 0 ? 'مباشر · كل ٥ ثواني' : `${dW > 0 ? '+' : ''}${two(dW)} جنيه من فتح الصفحة`;
-
-  const gap = S.local - w;
-  const gapPct = (gap / w) * 100;
-  document.getElementById('gapEgp').textContent = `${money(Math.abs(gap))} جنيه`;
-  document.getElementById('gapPct').textContent = `${one(Math.abs(gapPct))}%`;
-  document.getElementById('gapWord').textContent = gap >= 0 ? 'المحلي أغلى من العالمي' : 'المحلي أرخص من العالمي';
+  stats();
 
   const nextLevel = DATA.ladder.filter(l => l < S.local).sort((a, b) => b - a)[0];
   document.getElementById('ladder').innerHTML = DATA.ladder.map(l => {
@@ -454,6 +469,7 @@ document.getElementById('tabs').addEventListener('click', e => {
 setInterval(() => {
   document.getElementById('clock').textContent = tLabel(Date.now());
   setDot();
+  stats();
 }, 1000);
 
 { const h = (location.hash || '').replace('#', '');
