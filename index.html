@@ -75,6 +75,7 @@
   .lvltxt{fill:var(--ink-3);font-family:var(--mono);font-size:10px}
   .lvltxt.gold{fill:rgba(240,192,90,.75)}
   .lvl{stroke:rgba(240,192,90,.3)}
+  .lvl.next{stroke:rgba(240,192,90,.62);stroke-width:1.4;stroke-dasharray:6 4}
   .cross{stroke:rgba(255,255,255,.32);stroke-width:1;stroke-dasharray:3 3}
   .tipbox{fill:#0c1016;stroke:rgba(255,255,255,.16);stroke-width:1}
   .tiptitle{fill:var(--ink-3);font-family:var(--mono);font-size:10.5px}
@@ -432,12 +433,14 @@ function draw() {
 
   let labelY = Infinity;
   const tickYs = yTicks.map(v => ys(v));
+  const nextLvl = ladders.filter(l => l < S.local).sort((a, b) => b - a)[0];
   const ladderEls = ladders.map(l => {
     const y = ys(l);
+    const isNext = l === nextLvl;
     const clash = tickYs.some(ty => Math.abs(ty - y) < 11);
-    const showText = !clash && Math.abs(y - labelY) >= 13;
+    const showText = isNext || (!clash && Math.abs(y - labelY) >= 13);
     if (showText) labelY = y;
-    return `<line class="lvl" x1="${padL}" x2="${W - padR}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"></line>` +
+    return `<line class="lvl${isNext ? ' next' : ''}" x1="${padL}" x2="${W - padR}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"></line>` +
       (showText ? `<text class="lvltxt gold" x="${W - padR + 6}" y="${(y + 3.5).toFixed(1)}">${money(l)}</text>` : '');
   }).join('');
 
@@ -502,7 +505,7 @@ function renderCross() {
     rows.push({ cls: '', txt: `الفجوة ${gap >= 0 ? '+' : '-'}${money(Math.abs(gap))} (${one(Math.abs(gap / wp.v) * 100)}%)` });
   }
 
-  const bw = 196, bh = 26 + rows.length * 17;
+  const bw = 170, bh = 24 + rows.length * 16;
   let bx = x + 14;
   if (bx + bw > W - 4) bx = x - 14 - bw;
   if (bx < 4) bx = 4;
@@ -514,8 +517,8 @@ function renderCross() {
     + (wp ? `<circle cx="${x.toFixed(1)}" cy="${ys(wp.v).toFixed(1)}" r="3.4" fill="#5ac8fa" stroke="#0a0d12" stroke-width="1.5"></circle>` : '')
     + `<g transform="translate(${bx.toFixed(1)},${by.toFixed(1)})">
         <rect class="tipbox" width="${bw}" height="${bh}" rx="10"></rect>
-        <text class="tiptitle" x="${bw - 12}" y="18" text-anchor="end">${when}</text>
-        ${rows.map((r, i) => `<text class="tipline ${r.cls}" x="${bw - 12}" y="${36 + i * 17}" text-anchor="end">${r.txt}</text>`).join('')}
+        <text class="tiptitle" x="${bw - 11}" y="17" text-anchor="end">${when}</text>
+        ${rows.map((r, i) => `<text class="tipline ${r.cls}" x="${bw - 11}" y="${33 + i * 16}" text-anchor="end">${r.txt}</text>`).join('')}
       </g>`;
 }
 
