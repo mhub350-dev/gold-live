@@ -89,6 +89,10 @@
   .head-dot{fill:var(--gold)}
   .head-dot.c{fill:var(--cyan)}
   .note{font-size:11.5px;color:var(--ink-3);line-height:1.8;margin-top:4px}
+  .read{display:none;margin-top:8px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.03);font-family:var(--mono);font-size:11.5px;color:var(--ink-2);flex-wrap:wrap;gap:3px 10px;justify-content:flex-start;line-height:1.5}
+  .read .when{color:var(--ink-3)}
+  .read .g{color:var(--gold)}
+  .read .c{color:var(--cyan)}
 
   .ladder{margin-top:18px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
   @media (max-width:760px){.ladder{grid-template-columns:repeat(2,1fr)}}
@@ -149,6 +153,7 @@
       <span><i style="background:rgba(255,255,255,.35)"></i> مستوى تنبيه</span>
     </div>
     <div id="chart"></div>
+    <div class="read" id="chartRead"></div>
     <div class="note" id="chartNote">—</div>
   </section>
 
@@ -427,7 +432,7 @@ function draw() {
 
   const xEls = xTicks(range, xMin, xMax).map(o => {
     const x = xs(o.t);
-    if (x < padL + 8 || x > W - padR - 8) return '';
+    if (x < padL + 2 || x > W - padR - 2) return '';
     return `<text class="axis" x="${x.toFixed(1)}" y="${H - 8}" text-anchor="middle">${o.label}</text>`;
   }).join('');
 
@@ -448,8 +453,8 @@ function draw() {
   const lastWorld = world[world.length - 1];
   const headLocal = lastLocal ? `<circle class="head-glow" cx="${xs(lastLocal.t).toFixed(1)}" cy="${ys(lastLocal.v).toFixed(1)}" r="9"></circle><circle class="head-dot" cx="${xs(lastLocal.t).toFixed(1)}" cy="${ys(lastLocal.v).toFixed(1)}" r="3.2"></circle>` : '';
   const headWorld = lastWorld ? `<circle class="head-dot c" cx="${xs(lastWorld.t).toFixed(1)}" cy="${ys(lastWorld.v).toFixed(1)}" r="2.8"></circle>` : '';
-  const endLocal = lastLocal ? `<text class="endlab g" x="${(xs(lastLocal.t) - 10).toFixed(1)}" y="${(ys(lastLocal.v) - 9).toFixed(1)}" text-anchor="end">المحلي ${money(lastLocal.v)}</text>` : '';
-  const endWorld = lastWorld ? `<text class="endlab c" x="${(xs(lastWorld.t) - 10).toFixed(1)}" y="${(ys(lastWorld.v) + 16).toFixed(1)}" text-anchor="end">العالمي ${money(lastWorld.v)}</text>` : '';
+  const endLocal = lastLocal ? `<text class="endlab g" x="${(xs(lastLocal.t) - 10).toFixed(1)}" y="${(ys(lastLocal.v) - 9).toFixed(1)}" text-anchor="start">المحلي ${money(lastLocal.v)}</text>` : '';
+  const endWorld = lastWorld ? `<text class="endlab c" x="${(xs(lastWorld.t) - 10).toFixed(1)}" y="${(ys(lastWorld.v) + 16).toFixed(1)}" text-anchor="start">العالمي ${money(lastWorld.v)}</text>` : '';
 
   chartEl.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="الذهب عيار ١٨ محلي وعالمي">
     <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1">
@@ -484,8 +489,10 @@ function renderCross() {
   const { local, world, xMin, xMax, padL, padR, padT, padB, yMin, yMax } = current;
   const xs = t => padL + ((t - xMin) / (xMax - xMin || 1)) * (W - padL - padR);
   const ys = v => padT + (1 - (v - yMin) / (yMax - yMin || 1)) * (H - padT - padB);
-  if (S.hover == null) { g.innerHTML = ''; return; }
-  const t = S.hover;
+  const narrow = W < 560;
+  const readEl = document.getElementById('chartRead');
+  if (S.hover == null && !narrow) { g.innerHTML = ''; if (readEl) readEl.style.display = 'none'; return; }
+  const t = S.hover != null ? S.hover : (local.length ? local[local.length - 1].t : xMax);
   const near = arr => arr.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a));
   const lp = local.length ? near(local) : null;
   const wp = world.length ? near(world) : null;
@@ -502,10 +509,23 @@ function renderCross() {
   if (wp) rows.push({ cls: 'c', txt: `العالمي ${money(wp.v)}` });
   if (lp && wp && wp.v) {
     const gap = lp.v - wp.v;
-    rows.push({ cls: '', txt: `الفجوة ${gap >= 0 ? '+' : '-'}${money(Math.abs(gap))} (${one(Math.abs(gap / wp.v) * 100)}%)` });
+    rows.push({ cls: '', txt: `الفجوة ${money(Math.abs(gap))} ${gap >= 0 ? 'أعلى' : 'أقل'} (${one(Math.abs(gap / wp.v) * 100)}%)` });
   }
 
-  const bw = 170, bh = 24 + rows.length * 16;
+  if (narrow) {
+    if (readEl) {
+      readEl.style.display = 'flex';
+      readEl.innerHTML = `<span class="when">${when}</span>`
+        + rows.map(r => `<span class="${r.cls}">${r.txt}</span>`).join('');
+    }
+    g.innerHTML = `<line class="cross" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${padT}" y2="${H - padB}"></line>`
+      + (lp ? `<circle cx="${x.toFixed(1)}" cy="${ys(lp.v).toFixed(1)}" r="4" fill="#f0c05a" stroke="#0a0d12" stroke-width="1.5"></circle>` : '')
+      + (wp ? `<circle cx="${x.toFixed(1)}" cy="${ys(wp.v).toFixed(1)}" r="3.4" fill="#5ac8fa" stroke="#0a0d12" stroke-width="1.5"></circle>` : '');
+    return;
+  }
+  if (readEl) readEl.style.display = 'none';
+
+  const bw = 172, bh = 22 + rows.length * 16;
   let bx = x + 14;
   if (bx + bw > W - 4) bx = x - 14 - bw;
   if (bx < 4) bx = 4;
@@ -517,8 +537,8 @@ function renderCross() {
     + (wp ? `<circle cx="${x.toFixed(1)}" cy="${ys(wp.v).toFixed(1)}" r="3.4" fill="#5ac8fa" stroke="#0a0d12" stroke-width="1.5"></circle>` : '')
     + `<g transform="translate(${bx.toFixed(1)},${by.toFixed(1)})">
         <rect class="tipbox" width="${bw}" height="${bh}" rx="10"></rect>
-        <text class="tiptitle" x="${bw - 11}" y="17" text-anchor="end">${when}</text>
-        ${rows.map((r, i) => `<text class="tipline ${r.cls}" x="${bw - 11}" y="${33 + i * 16}" text-anchor="end">${r.txt}</text>`).join('')}
+        <text class="tiptitle" x="${bw - 11}" y="17" text-anchor="start">${when}</text>
+        ${rows.map((r, i) => `<text class="tipline ${r.cls}" x="${bw - 11}" y="${33 + i * 16}" text-anchor="start">${r.txt}</text>`).join('')}
       </g>`;
 }
 
