@@ -530,6 +530,8 @@ function renderCross() {
   if (bx + bw > W - 4) bx = x - 14 - bw;
   if (bx < 4) bx = 4;
   let by = padT + 4;
+  const anchorY = lp ? ys(lp.v) : (wp ? ys(wp.v) : (padT + H - padB) / 2);
+  if (anchorY < padT + (H - padT - padB) * 0.45) by = H - padB - bh - 6;
   if (by + bh > H - padB) by = Math.max(2, H - padB - bh - 4);
 
   g.innerHTML = `<line class="cross" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${padT}" y2="${H - padB}"></line>`
