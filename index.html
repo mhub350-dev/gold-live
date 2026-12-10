@@ -199,7 +199,7 @@ const S = {
   prevLocal: null, prevWorld: null,
   liveLocal: [], liveWorld: [],
   range: 'week',
-  spotFails: 0, localFails: 0, basis: 'derived', localExact: 0, buyExact: 0,
+  spotFails: 0, localFails: 0, basis: 'derived', localExact: 0, buyExact: 0, gotFirst: false, stillUnknown: false,
   anim: { localY: null, worldY: null, fromLocalY: null, fromWorldY: null, t0: 0 }
 };
 const worldNow = () => (S.spot / OZ) * PUR * S.fx;
@@ -265,7 +265,13 @@ async function readDirect18() {
 function applyLocal(sell, buy, basis) {
   S.basis = basis;
   if (basis === 'direct') { S.localExact = sell; S.buyExact = buy; }
-  if (Math.abs(sell - S.local) > 0.004) { S.prevLocal = S.local; S.local = sell; S.localStill = Date.now(); flash('localNum'); }
+  if (!S.gotFirst) {
+    S.gotFirst = true;
+    if (Math.abs(sell - S.local) > 0.004) { S.local = sell; S.localStill = Date.now(); S.stillUnknown = true; }
+    S.prevLocal = null;
+  } else if (Math.abs(sell - S.local) > 0.004) {
+    S.prevLocal = S.local; S.local = sell; S.localStill = Date.now(); S.stillUnknown = false; flash('localNum');
+  }
   S.buy = buy;
   S.localAt = Date.now(); S.localFails = 0;
   pushLive();
@@ -378,16 +384,20 @@ function stats() {
   const fresh = ageMin < 2;
   const chipL = document.getElementById('localChip');
   chipL.className = 'chip ' + (fresh ? 'up' : 'amber');
-  chipL.textContent = fresh
-    ? (dLocal ? `اتغيّر دلوقتي · ${dLocal > 0 ? '+' : ''}${one(dLocal)} جنيه` : 'اتغيّر دلوقتي')
-    : `ثابت من ${mins(ageMin)}`;
+  chipL.textContent = S.stillUnknown
+    ? `قراءة أولى · ${stampLabel(S.localAt)}`
+    : fresh
+      ? (dLocal ? `اتغيّر دلوقتي · ${dLocal > 0 ? '+' : ''}${one(dLocal)} جنيه` : 'اتغيّر دلوقتي')
+      : `ثابت من ${mins(ageMin)}`;
   const srcTxt = exact
     ? `قراءة مباشرة لعيار ١٨ من آي صاجة الساعة <b>${stampLabel(S.localAt)}</b>`
     : `رقم محسوب: سعر عيار ٢١ × ١٨/٢١، قرأناه من آي صاجة الساعة <b>${stampLabel(S.localAt)}</b>`;
   const stillFor = Date.now() - S.localStill;
-  document.getElementById('localSay').innerHTML = srcTxt + (stillFor > 120000
-    ? `، والسعر زي ما هو من <b>${stampLabel(S.localStill)}</b>.`
-    : '، والسعر ده لسه جديد.');
+  document.getElementById('localSay').innerHTML = srcTxt + (S.stillUnknown
+    ? '، وأول قراءة لينا ليه.'
+    : stillFor > 120000
+      ? `، والسعر زي ما هو من <b>${stampLabel(S.localStill)}</b>.`
+      : '، والسعر ده لسه جديد.');
 
   const dW = S.worldOpen == null ? 0 : w - S.worldOpen;
   const chipW = document.getElementById('worldChip');
