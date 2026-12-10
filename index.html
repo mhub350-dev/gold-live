@@ -50,6 +50,8 @@
   .say b{color:var(--ink);font-weight:600;font-family:var(--mono);font-size:12.5px}
   .sub{margin:4px 0 0;font-size:11.5px;color:var(--ink-3);line-height:1.6}
   .sub b{color:var(--ink-2);font-weight:500;font-family:var(--mono)}
+  .srctag{font-family:var(--mono);font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--ink-3);letter-spacing:0}
+  .srctag.est{color:var(--gold);background:rgba(240,192,90,.1)}
   .flash{animation:flash .5s ease-out}
   @keyframes flash{0%{filter:brightness(1.9)}100%{filter:none}}
 
@@ -119,7 +121,7 @@
 
   <section class="hero">
     <div class="card main">
-      <div class="label"><i class="swatch"></i> سعر الجرام في مصر · عيار ١٨</div>
+      <div class="label"><i class="swatch"></i> سعر الجرام في مصر · عيار ١٨ <span class="srctag" id="localSrc">—</span></div>
       <div class="big"><div class="nrow"><span class="num" id="localNum">—</span><span class="unit">جنيه / جرام</span></div></div>
       <div class="stat"><span class="chip" id="localChip">—</span></div>
       <p class="say" id="localSay">—</p>
@@ -197,7 +199,7 @@ const S = {
   prevLocal: null, prevWorld: null,
   liveLocal: [], liveWorld: [],
   range: 'week',
-  spotFails: 0, localFails: 0,
+  spotFails: 0, localFails: 0, basis: 'derived', localExact: 0, buyExact: 0,
   anim: { localY: null, worldY: null, fromLocalY: null, fromWorldY: null, t0: 0 }
 };
 const worldNow = () => (S.spot / OZ) * PUR * S.fx;
@@ -243,22 +245,50 @@ async function pollSpot() {
   }
 }
 
+async function readDirect18() {
+  const r = await fetch('https://market.isagha.com/', { cache: 'no-store' });
+  if (!r.ok) throw new Error('http ' + r.status);
+  const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+  const row = doc.querySelector('tr[data-unit="18"]');
+  if (!row) throw new Error('no 18k row');
+  const num = sel => {
+    const el = row.querySelector(sel);
+    if (!el) return NaN;
+    return Number((el.textContent || '').replace(/[^0-9.]/g, ''));
+  };
+  const sell = num('[data-testid="board-sell"]');
+  const buy = num('[data-testid="board-buy"]');
+  if (!(sell > 0) || !(buy > 0)) throw new Error('bad figures');
+  return { sell, buy };
+}
+
+function applyLocal(sell, buy, basis) {
+  S.basis = basis;
+  if (basis === 'direct') { S.localExact = sell; S.buyExact = buy; }
+  if (Math.abs(sell - S.local) > 0.004) { S.prevLocal = S.local; S.local = sell; S.localStill = Date.now(); flash('localNum'); }
+  S.buy = buy;
+  S.localAt = Date.now(); S.localFails = 0;
+  pushLive();
+  render();
+}
+
 async function pollLocal() {
+  let next = 90000;
   try {
-    const d = await getJSON('https://market.isagha.com/api/last-price?type=21');
-    if (!d || Number(d.code) !== 1 || !(Number(d.selling_price) > 0)) throw new Error('bad payload');
-    const sell = Number(d.selling_price) * K;
-    if (Math.abs(sell - S.local) > 0.005) { S.prevLocal = S.local; S.local = sell; S.localStill = Date.now(); flash('localNum'); }
-    S.buy = Number(d.buying_price) * K;
-    S.localAt = Date.now(); S.localFails = 0;
-    pushLive();
-    render();
-    setTimeout(pollLocal, 45000);
+    const d = await readDirect18();
+    applyLocal(d.sell, d.buy, 'direct');
   } catch (e) {
     S.localFails++;
-    setDot();
-    setTimeout(pollLocal, 60000);
+    try {
+      const d = await getJSON('https://market.isagha.com/api/last-price?type=21');
+      if (!d || Number(d.code) !== 1 || !(Number(d.selling_price) > 0)) throw new Error('bad payload');
+      applyLocal(Number(d.selling_price) * K, Number(d.buying_price) * K, 'derived');
+    } catch (e2) {
+      setDot();
+      next = 45000;
+    }
   }
+  setTimeout(pollLocal, next);
 }
 
 async function pollFx() {
@@ -315,6 +345,12 @@ function seriesFor(range) {
 let current = null;
 let animRAF = 0;
 
+function stampLabel(t) {
+  const d = new Date(t), n = new Date();
+  const same = d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
+  return same ? tLabel(t) : `${d.getDate()} ${MONTHS_AR[d.getMonth()]} · ${tLabel(t)}`;
+}
+
 function mins(n) {
   if (n < 1) return 'أقل من دقيقة';
   if (n === 1) return 'دقيقة';
@@ -327,7 +363,13 @@ function mins(n) {
 
 function stats() {
   const w = worldNow();
-  document.getElementById('localBuy').textContent = money(S.buy);
+  const exact = S.basis === 'direct';
+  const lf = v => (exact && v % 1 !== 0 ? two(v) : money(v));
+  document.getElementById('localNum').textContent = lf(S.local);
+  document.getElementById('localBuy').textContent = lf(S.buy);
+  const srcEl = document.getElementById('localSrc');
+  srcEl.className = 'srctag' + (exact ? '' : ' est');
+  srcEl.textContent = exact ? 'مباشر · عيار ١٨' : 'محسوب من عيار ٢١';
   document.getElementById('spotVal').textContent = two(S.spot);
   document.getElementById('fxVal').textContent = two(S.fx);
 
@@ -339,15 +381,20 @@ function stats() {
   chipL.textContent = fresh
     ? (dLocal ? `اتغيّر دلوقتي · ${dLocal > 0 ? '+' : ''}${one(dLocal)} جنيه` : 'اتغيّر دلوقتي')
     : `ثابت من ${mins(ageMin)}`;
-  document.getElementById('localSay').innerHTML =
-    `آخر قراءة من آي صاجة الساعة <b>${hmLabel(S.localAt)}</b>، والسعر زي ما هو من <b>${hmLabel(S.localStill)}</b>.`;
+  const srcTxt = exact
+    ? `قراءة مباشرة لعيار ١٨ من آي صاجة الساعة <b>${stampLabel(S.localAt)}</b>`
+    : `رقم محسوب: سعر عيار ٢١ × ١٨/٢١، قرأناه من آي صاجة الساعة <b>${stampLabel(S.localAt)}</b>`;
+  const stillFor = Date.now() - S.localStill;
+  document.getElementById('localSay').innerHTML = srcTxt + (stillFor > 120000
+    ? `، والسعر زي ما هو من <b>${stampLabel(S.localStill)}</b>.`
+    : '، والسعر ده لسه جديد.');
 
   const dW = S.worldOpen == null ? 0 : w - S.worldOpen;
   const chipW = document.getElementById('worldChip');
   chipW.className = 'chip ' + (S.spotFails ? 'amber' : 'up');
   chipW.textContent = S.spotFails ? 'الشبكة بتتصل تاني' : 'بيتحدث كل ٥ ثواني';
   document.getElementById('worldSay').innerHTML =
-    `آخر تحديث <b>${tLabel(S.spotAt)}</b>` + (Math.abs(dW) >= 0.5 ? ` · ${dW > 0 ? '+' : ''}${two(dW)} جنيه من أول ما فتحت الصفحة` : '');
+    `آخر تحديث <b>${stampLabel(S.spotAt)}</b>` + (Math.abs(dW) >= 0.5 ? ` · ${dW > 0 ? '+' : ''}${two(dW)} جنيه من أول ما فتحت الصفحة` : '');
 
   const gap = S.local - w;
   const pct = (gap / w) * 100;
@@ -480,7 +527,7 @@ function draw() {
     ? 'مدى اليوم بيتبني من قراءات الصفحة دي وانت فاتحها، ومعاه قراءات النهارده المسجلة. العالمي بيتحرك كل ٥ ثواني، والمحلي بيتقرأ من آي صاجة كل ٤٥ ثانية.'
     : range === 'ten' || range === 'year'
       ? 'المحلي إغلاق شهري من أرشيف جراماتي، والعالمي إغلاق يومي لعقود COMEX محوّل بالجنيه. دوس على أي يوم في الرسم تشوف أرقامه.'
-      : 'المحلي قراءات آي صاجة المسجلة (مرتين في اليوم تقريبًا)، والعالمي إغلاق يومي لعقود COMEX. دوس على أي يوم في الرسم تشوف أرقامه.';
+      : 'المحلي قراءات آي صاجة المسجلة (مرتين في اليوم تقريبًا، محسوبة من عيار ٢١)، والعالمي إغلاق يومي لعقود COMEX. دوس على أي يوم في الرسم تشوف أرقامه.';
 }
 
 function renderCross() {
